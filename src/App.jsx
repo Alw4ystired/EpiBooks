@@ -1,17 +1,15 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import MyNav from './components/MyNav'
+import Welcome from './components/Welcome'
+import Books from './components/Books'
+import MyFooter from './components/MyFooter'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-     
-    </>
-  )
-}
+const App = () => (
+  <>
+    <MyNav />
+    <Welcome />
+    <Books />
+    <MyFooter />
+  </>
+)
 
 export default App
