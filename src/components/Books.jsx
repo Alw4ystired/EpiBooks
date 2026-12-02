@@ -1,6 +1,8 @@
 import { Component } from 'react'
-import { Container, Row, Col, Card, ButtonGroup, Button } from 'react-bootstrap'
+import { Container, Row, Col, Card, ButtonGroup, Button, Form, Alert } from 'react-bootstrap'
 import fantasy from '../data/fantasy.json'
+import Search from './Search'
+import Select from './Select'
 
 // fuori dal componente: non cambiano mai
 const ordinamenti = [
@@ -17,29 +19,72 @@ const euro = new Intl.NumberFormat('it-IT', {
 class Books extends Component {
     state = {
         ordine: 'alfabetico', // stato iniziale
-
-    };
+        filtri: { // filtro per prezzo e per titolo inizialmente vuoti
+            titolo: '',
+            prezzoMax: '',
+        },
+    }
 
     cambiaOrdine = (nuovoOrdine) => {
         this.setState({ ordine: nuovoOrdine })
     };
 
-    libriOrdinati = () => {
-        const { ordine } = this.state
-        const copia = [...fantasy]
+     // un solo handler per Search e Select: usa il name dell'input
+    handleChange = (e) => {
+        const { name, value } = e.target
+        this.setState({
+            filtri: { ...this.state.filtri, [name]: value },
+        })
+    }
 
+    // invio con Enter: niente ricarica della pagina
+    handleSubmit = (e) => {
+        e.preventDefault()
+    }
+
+    libriOrdinati = () => {
+        const { ordine, filtri } = this.state
+        const testo = filtri.titolo.trim().toLowerCase()
+
+        // filtro per titolo e prezzo
+        const filtrati = fantasy.filter((libro) => {
+            const titoloOk = libro.title.toLowerCase().includes(testo)
+            const prezzoOk = filtri.prezzoMax === '' || libro.price <= Number(filtri.prezzoMax)
+            return titoloOk && prezzoOk
+        })
+
+        // ordinamento
         if (ordine === 'crescente') {
-            return copia.sort((a, b) => a.price - b.price)
+            return filtrati.sort((a, b) => a.price - b.price)
         }
         if (ordine === 'decrescente') {
-            return copia.sort((a, b) => b.price - a.price)
+            return filtrati.sort((a, b) => b.price - a.price)
         }
-        return copia.sort((a, b) => a.title.localeCompare(b.title, 'it'))
-    };
+        return filtrati.sort((a, b) => a.title.localeCompare(b.title, 'it'))
+    }
 
     render() {
+        const libri = this.libriOrdinati()
+
         return (
             <Container>
+                <Form onSubmit={this.handleSubmit} className="mb-3">
+                    <Row className="g-3">
+                        <Col md={8}>
+                            <Search
+                                value={this.state.filtri.titolo}
+                                onChange={this.handleChange}
+                            />
+                        </Col>
+                        <Col md={4}>
+                            <Select
+                                value={this.state.filtri.prezzoMax}
+                                onChange={this.handleChange}
+                            />
+                        </Col>
+                    </Row>
+                </Form>
+
                 <ButtonGroup className="mb-3">
                     {ordinamenti.map((o) => (
                         <Button
@@ -52,6 +97,14 @@ class Books extends Component {
                         </Button>
                     ))}
                 </ButtonGroup>
+
+                <p className="small text-secondary">
+                    {libri.length} {libri.length === 1 ? 'libro trovato' : 'libri trovati'}
+                </p>
+
+                {libri.length === 0 && (
+                    <Alert variant="light">Nessun libro corrisponde alla ricerca.</Alert>
+                )}
 
                 <Row xs={1} sm={2} md={3} lg={4} className="g-3">
                     {this.libriOrdinati().map((libro) => (
@@ -69,7 +122,7 @@ class Books extends Component {
                                 </Card.Body>
                             </Card>
                         </Col>
-                    ))};
+                    ))}
                 </Row>
             </Container>
         );
