@@ -3,6 +3,7 @@ import { Container, Row, Col, Card, ButtonGroup, Button, Form, Alert } from 'rea
 import fantasy from '../data/fantasy.json'
 import Search from './Search'
 import Select from './Select'
+import CommentArea from './CommentArea'
 
 // fuori dal componente: non cambiano mai
 const ordinamenti = [
@@ -23,13 +24,15 @@ class Books extends Component {
             titolo: '',
             prezzoMax: '',
         },
+        selezionato: null, // libro cliccato (resta evidenziato anche a modale chiusa)
+        mostraModale: false,
     }
 
     cambiaOrdine = (nuovoOrdine) => {
         this.setState({ ordine: nuovoOrdine })
     };
 
-     // un solo handler per Search e Select: usa il name dell'input
+    // un solo handler per Search e Select: usa il name dell'input
     handleChange = (e) => {
         const { name, value } = e.target
         this.setState({
@@ -63,8 +66,17 @@ class Books extends Component {
         return filtrati.sort((a, b) => a.title.localeCompare(b.title, 'it'))
     }
 
+    apriRecensioni = (libro) => {
+        this.setState({ selezionato: libro, mostraModale: true })
+    }
+
+    chiudiRecensioni = () => {
+        this.setState({ mostraModale: false })
+    }
+
     render() {
         const libri = this.libriOrdinati()
+        const { selezionato, mostraModale } = this.state
 
         return (
             <Container>
@@ -106,24 +118,45 @@ class Books extends Component {
                     <Alert variant="light">Nessun libro corrisponde alla ricerca.</Alert>
                 )}
 
+
                 <Row xs={1} sm={2} md={3} lg={4} className="g-3">
-                    {this.libriOrdinati().map((libro) => (
-                        <Col key={libro.asin}>
-                            <Card className="h-100">
-                                <Card.Img
-                                    variant="top"
-                                    src={libro.img}
-                                    alt={libro.title}
-                                    style={{ height: 350, objectFit: 'cover' }}
-                                />
-                                <Card.Body>
-                                    <Card.Title className="fs-6 fw-normal">{libro.title}</Card.Title>
-                                    <Card.Text className="small">{euro.format(libro.price)}</Card.Text>
-                                </Card.Body>
-                            </Card>
-                        </Col>
-                    ))}
+                    {libri.map((libro) => {
+                        const attivo = mostraModale && selezionato?.asin === libro.asin
+                        return (
+                            <Col key={libro.asin}>
+                                <Card
+                                    className={`h-100 ${attivo ? 'border-2' : ''}`}
+                                    style={{
+                                        cursor: 'pointer',
+                                        borderColor: attivo ? '#8b1a1a' : undefined,
+                                    }}
+                                    onClick={() => this.apriRecensioni(libro)}
+                                >
+                                    <Card.Img
+                                        variant="top"
+                                        src={libro.img}
+                                        alt={libro.title}
+                                        style={{ height: 350, objectFit: 'cover' }}
+                                    />
+                                    <Card.Body>
+                                        <Card.Title className="fs-6 fw-normal">{libro.title}</Card.Title>
+                                        <Card.Text className="small">{euro.format(libro.price)}</Card.Text>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        )
+                    })}
                 </Row>
+
+                {/* key = asin: cambiando libro il componente si rimonta e rifà la GET */}
+                {selezionato && (
+                    <CommentArea
+                        key={selezionato.asin}
+                        libro={selezionato}
+                        show={mostraModale}
+                        onHide={this.chiudiRecensioni}
+                    />
+                )}
             </Container>
         );
     };
