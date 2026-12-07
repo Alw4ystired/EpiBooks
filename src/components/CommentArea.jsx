@@ -1,6 +1,7 @@
 import { Component } from 'react'
-import { Modal, Form, Button, Alert, ListGroup, Badge, Spinner } from 'react-bootstrap'
+import { Form, Button, Alert, ListGroup, Badge, Spinner } from 'react-bootstrap'
 import { COMMENTS_URL, authHeaders } from '../config'
+import '../CommentArea.css'
 
 const statoForm = { comment: '', rate: '1' }
 
@@ -13,9 +14,18 @@ class CommentArea extends Component {
         nuovo: statoForm,
     }
 
-    // il componente viene montato a ogni libro nuovo (key in Books): qui parte la GET
+    // al primo montaggio di solito non c'è ancora un libro selezionato
     componentDidMount() {
-        this.caricaCommenti()
+        if (this.props.libro) this.caricaCommenti()
+    }
+
+    // il componente resta montato: quando cambia libro, ricarico i commenti
+    componentDidUpdate(prevProps) {
+        if (prevProps.libro?.asin !== this.props.libro?.asin) {
+            // setState DENTRO l'if: niente loop infinito
+            this.setState({ commenti: [], nuovo: statoForm, inviato: false })
+            if (this.props.libro) this.caricaCommenti()
+        }
     }
 
     caricaCommenti = async () => {
@@ -95,93 +105,98 @@ class CommentArea extends Component {
         const { commenti, isLoading, errore, inviato, nuovo } = this.state
         const { libro, show, onHide } = this.props
 
+        // nessun libro cliccato: solo il messaggio
+        if (!libro) {
+            return (
+                <p className="small text-secondary">
+                    Seleziona un libro per leggerne le recensioni.
+                </p>
+            )
+        }
+
         return (
-            <Modal show={show} onHide={onHide} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title className="fs-6">Recensioni · {libro.title}</Modal.Title>
-                </Modal.Header>
+            <div className="comment-area">
+                <h6 className="fw-semibold mb-3">Recensioni · {libro.title}</h6>
 
-                <Modal.Body>
-                    <Form onSubmit={this.handleSubmit}>
-                        <Form.Group className="mb-2" controlId="comment">
-                            <Form.Label className="small">Recensione</Form.Label>
-                            <Form.Control
-                                name="comment"
-                                size="sm"
-                                placeholder="Inserisci qui il testo"
-                                value={nuovo.comment}
-                                onChange={this.handleChange}
-                                required
-                            />
-                        </Form.Group>
+                <Form onSubmit={this.handleSubmit}>
+                    <Form.Group className="mb-2" controlId="comment">
+                        <Form.Label className="small">Recensione</Form.Label>
+                        <Form.Control
+                            name="comment"
+                            size="sm"
+                            placeholder="Inserisci qui il testo"
+                            value={nuovo.comment}
+                            onChange={this.handleChange}
+                            required
+                        />
+                    </Form.Group>
 
-                        <Form.Group className="mb-2" controlId="rate">
-                            <Form.Label className="small">Valutazione</Form.Label>
-                            <Form.Select
-                                name="rate"
-                                size="sm"
-                                value={nuovo.rate}
-                                onChange={this.handleChange}
-                            >
-                                {[1, 2, 3, 4, 5].map((n) => (
-                                    <option key={n} value={n}>{n}</option>
-                                ))}
-                            </Form.Select>
-                        </Form.Group>
-
-                        <Button type="submit" size="sm">Invia</Button>
-                    </Form>
-
-                    {inviato && (
-                        <Alert variant="success" className="mt-3 mb-0 py-2 small">
-                            Recensione inviata!
-                        </Alert>
-                    )}
-                    {errore && (
-                        <Alert variant="danger" className="mt-3 mb-0 py-2 small">
-                            {errore}
-                        </Alert>
-                    )}
-
-                    <h6 className="mt-3 small fw-semibold">Recensioni</h6>
-
-                    {isLoading && (
-                        <Spinner animation="border" size="sm" role="status">
-                            <span className="visually-hidden">Caricamento...</span>
-                        </Spinner>
-                    )}
-
-                    {!isLoading && !errore && commenti.length === 0 && (
-                        <p className="small text-secondary mb-0">Ancora nessuna recensione.</p>
-                    )}
-
-                    {commenti.length > 0 && (
-                        <ListGroup>
-                            {commenti.map((c) => (
-                                <ListGroup.Item
-                                    key={c._id}
-                                    className="d-flex align-items-center gap-2 small"
-                                >
-                                    <Badge bg="warning" text="dark">{c.rate}</Badge>
-                                    <div className="flex-grow-1">
-                                        <div>{c.comment}</div>
-                                        <div className="text-secondary" style={{ fontSize: '0.75rem' }}>
-                                            {c.author}
-                                        </div>
-                                    </div>
-                                    <Button
-                                        size="sm"
-                                        variant="outline-danger"
-                                        onClick={() => this.eliminaCommento(c._id)}
-                                    >
-                                        Elimina
-                                    </Button>
-                                </ListGroup.Item>
+                    <Form.Group className="mb-2" controlId="rate">
+                        <Form.Label className="small">Valutazione</Form.Label>
+                        <Form.Select
+                            name="rate"
+                            size="sm"
+                            value={nuovo.rate}
+                            onChange={this.handleChange}
+                        >
+                            {[1, 2, 3, 4, 5].map((n) => (
+                                <option key={n} value={n}>{n}</option>
                             ))}
-                        </ListGroup>
-                    )}
-                </Modal.Body>
-            </Modal>
+                        </Form.Select>
+                    </Form.Group>
+
+                    <Button type="submit" size="sm">Invia</Button>
+                </Form>
+
+                {inviato && (
+                    <Alert variant="success" className="mt-3 mb-0 py-2 small">
+                        Recensione inviata!
+                    </Alert>
+                )}
+                {errore && (
+                    <Alert variant="danger" className="mt-3 mb-0 py-2 small">
+                        {errore}
+                    </Alert>
+                )}
+
+                <h6 className="mt-3 small fw-semibold">Recensioni</h6>
+
+                {isLoading && (
+                    <Spinner animation="border" size="sm" role="status">
+                        <span className="visually-hidden">Caricamento...</span>
+                    </Spinner>
+                )}
+
+                {!isLoading && !errore && commenti.length === 0 && (
+                    <p className="small text-secondary mb-0">Ancora nessuna recensione.</p>
+                )}
+
+                {commenti.length > 0 && (
+                    <ListGroup>
+                        {commenti.map((c) => (
+                            <ListGroup.Item
+                                key={c._id}
+                                className="d-flex align-items-center gap-2 small"
+                            >
+                                <Badge bg="warning" text="dark">{c.rate}</Badge>
+                                <div className="flex-grow-1">
+                                    <div>{c.comment}</div>
+                                    <div className="text-secondary" style={{ fontSize: '0.75rem' }}>
+                                        {c.author}
+                                    </div>
+                                </div>
+                                <Button
+                                    size="sm"
+                                    variant="outline-danger"
+                                    onClick={() => this.eliminaCommento(c._id)}
+                                >
+                                    Elimina
+                                </Button>
+                            </ListGroup.Item>
+                        ))}
+                    </ListGroup>
+                )}
+            </div>
         )
     }
 }

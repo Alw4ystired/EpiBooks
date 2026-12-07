@@ -3,7 +3,6 @@ import { Container, Row, Col, Card, ButtonGroup, Button, Form, Alert } from 'rea
 import fantasy from '../data/fantasy.json'
 import Search from './Search'
 import Select from './Select'
-import CommentArea from './CommentArea'
 
 // fuori dal componente: non cambiano mai
 const ordinamenti = [
@@ -76,7 +75,7 @@ class Books extends Component {
 
     render() {
         const libri = this.libriOrdinati()
-        const { selezionato, mostraModale } = this.state
+        const { selezionato, onSeleziona } = this.props // arrivano da App
 
         return (
             <Container>
@@ -121,7 +120,7 @@ class Books extends Component {
 
                 <Row xs={1} sm={2} md={3} lg={4} className="g-3">
                     {libri.map((libro) => {
-                        const attivo = mostraModale && selezionato?.asin === libro.asin
+                        const attivo = selezionato?.asin === libro.asin
                         return (
                             <Col key={libro.asin}>
                                 <Card
@@ -130,7 +129,7 @@ class Books extends Component {
                                         cursor: 'pointer',
                                         borderColor: attivo ? '#8b1a1a' : undefined,
                                     }}
-                                    onClick={() => this.apriRecensioni(libro)}
+                                    onClick={() => onSeleziona(libro)}
                                 >
                                     <Card.Img
                                         variant="top"
@@ -147,16 +146,6 @@ class Books extends Component {
                         )
                     })}
                 </Row>
-
-                {/* key = asin: cambiando libro il componente si rimonta e rifà la GET */}
-                {selezionato && (
-                    <CommentArea
-                        key={selezionato.asin}
-                        libro={selezionato}
-                        show={mostraModale}
-                        onHide={this.chiudiRecensioni}
-                    />
-                )}
             </Container>
         );
     };
